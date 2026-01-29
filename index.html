@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projektname – Übersicht</title>
+    <meta name="description" content="Alle relevanten Informationen zum Projekt XYZ.">
+    <link rel="stylesheet" href="styles.css"> <!-- Optional: externe CSS-Datei -->
+    <style>
+        /* -------------------------------------------------
+           Minimal‑CSS – kann nach Belieben erweitert werden
+        --------------------------------------------------- */
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+            background: #f9f9f9;
+            color: #333;
+        }
+        header {
+            background: #004080;
+            color: #fff;
+            padding: 2rem 1rem;
+            text-align: center;
+        }
+        nav {
+            background: #003366;
+            padding: 0.5rem;
+        }
+        nav a {
+            color: #fff;
+            margin: 0 1rem;
+            text-decoration: none;
+        }
+        main {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+        section {
+            margin-bottom: 3rem;
+        }
+        h2 {
+            border-bottom: 2px solid #004080;
+            padding-bottom: 0.3rem;
+        }
+        .team-member {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        .team-member img {
+            border-radius: 50%;
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            margin-right: 1rem;
+        }
+        footer {
+            background: #222;
+            color: #ddd;
+            text-align: center;
+            padding: 1rem;
+            font-size: 0.9rem;
+        }
+        @media (max-width: 768px) {
+            nav a {
+                display: block;
+                margin: 0.5rem 0;
+            }
+            .team-member {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .team-member img {
+                margin-bottom: 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Projektname</h1>
+    <p>Kurzer Slogan oder Untertitel, der das Projekt zusammenfasst</p>
+</header>
+
+<nav>
+    <a href="#overview">Übersicht</a>
+    <a href="#goals">Ziele</a>
+    <a href="#team">Team</a>
+    <a href="#timeline">Zeitplan</a>
+    <a href="#resources">Ressourcen</a>
+    <a href="#contact">Kontakt</a>
+</nav>
+
+<main>
+    <!-- ==================== Projekt‑Übersicht ==================== -->
+    <section id="overview">
+        <h2>Projekt‑Übersicht</h2>
+        <p>
+            Hier kommt eine prägnante Beschreibung des Projekts hin. 
+            Erklären Sie, welches Problem gelöst wird, warum das Projekt wichtig ist und welchen Nutzen es für die Zielgruppe hat.
+        </p>
+        <ul>
+            <li><strong>Projektstart:</strong> TT.MM.JJJJ</li>
+            <li><strong>Projektende (geplant):</strong> TT.MM.JJJJ</li>
+            <li><strong>Budget:</strong> € XXX.XXX</li>
+            <li><strong>Projektleiter:</strong> Vorname Nachname</li>
+        </ul>
+    </section>
+
+    <!-- ==================== Ziele ==================== -->
+    <section id="goals">
+        <h2>Ziele &amp; Erfolgskriterien</h2>
+        <ol>
+            <li>Konkretes Ziel 1 – messbare Kennzahl</li>
+            <li>Konkretes Ziel 2 – messbare Kennzahl</li>
+            <li>Konkretes Ziel 3 – messbare Kennzahl</li>
+        </ol>
+        <p>Erfolg wird anhand folgender Kriterien gemessen:</p>
+        <ul>
+            <li>Kriterium A</li>
+            <li>Kriterium B</li>
+            <li>Kriterium C</li>
+        </ul>
+    </section>
+
+    <!-- ==================== Team ==================== -->
+    <section id="team">
+        <h2>Projektteam</h2>
+        <div class="team-member">
+            <img src="images/person1.jpg" alt="Name 1">
+            <div>
+                <strong>Name 1</strong> – Rolle (z. B. Projektleiter) <br>
+                <a href="mailto:name1@example.com">name1@example.com</a>
+            </div>
+        </div>
+        <div class="team-member">
+            <img src="images/person2.jpg" alt="Name 2">
+            <div>
+                <strong>Name 2</strong> – Rolle (z. B. Entwickler) <br>
+                <a href="mailto:name2@example.com">name2@example.com</a>
+            </div>
+        </div>
+        <!-- Weitere Team‑Mitglieder analog hinzufügen -->
+    </section>
+
+    <!-- ==================== Zeitplan ==================== -->
+    <section id="timeline">
+        <h2>Projekt‑Zeitplan</h2>
+        <table border="0" cellpadding="5" cellspacing="0" style="width:100%; border-collapse:collapse;">
+            <thead style="background:#004080; color:#fff;">
+                <tr>
+                    <th>Phase</th>
+                    <th>Beschreibung</th>
+                    <th>Start</th>
+                    <th>Ende</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr style="background:#e6f2ff;">
+                    <td>Phase 1</td>
+                    <td>Analyse &amp; Anforderungsdefinition</td>
+                    <td>01.01.2026</td>
+                    <td>31.01.2026</td>
+                </tr>
+                <tr>
+                    <td>Phase 2</td>
+                    <td>Design &amp; Prototyping</td>
+                    <td>01.02.2026</td>
+                    <td>28.02.2026</td>
+                </tr>
+                <tr style="background:#e6f2ff;">
+                    <td>Phase 3</td>
+                    <td>Entwicklung</td>
+                    <td>01.03.2026</td>
+                    <td>30.06.2026</td>
+                </tr>
+                <tr>
+                    <td>Phase 4</td>
+                    <td>Test &amp; Qualitätssicherung</td>
+                    <td>01.07.2026</td>
+                    <td>31.07.2026</td>
+                </tr>
+                <tr style="background:#e6f2ff;">
+                    <td>Phase 5</td>
+                    <td>Roll‑out &amp; Schulung</td>
+                    <td>01.08.2026</td>
+                    <td>15.08.2026</td>
+                </tr>
+                <tr>
+                    <td>Phase 6</td>
+                    <td>Projektabschluss &amp; Dokumentation</td>
+                    <td>16.08.2026</td>
+                    <td>31.08.2026</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <!-- ==================== Ressourcen ==================== -->
+    <section id="resources">
+        <h2>Ressourcen &amp; Technologien</h2>
+        <p>Hier können Sie die wichtigsten Tools, Plattformen und Materialien auflisten, die im Projekt eingesetzt werden.</p>
+        <ul>
+            <li>Programmiersprachen: JavaScript, Python, …</li>
+            <li>Frameworks: React, Django, …</li>
+            <li>Cloud‑Provider: AWS, Azure, …</li>
+            <li>Weitere Tools: Git, Jira, Confluence, …</li>
+        </ul>
+    </section>
+
+    <!-- ==================== Kontakt ==================== -->
+    <section id="contact">
+        <h2>Kontakt</h2>
+        <p>Fragen zum Projekt? Wir freuen uns auf Ihre Nachricht.</p>
+        <address>
+            <strong>Projektleiter:</strong> Vorname Nachname<br>
+            <strong>E‑Mail:</strong> <a href="mailto:projekt@example.com">projekt@example.com</a><br>
+            <strong>Telefon:</strong> +49 123 4567890<br>
+            <strong>Adresse:</strong> Musterstraße 1, 12345 Musterstadt, Deutschland
+        </address>
+    </section>
+</main>
+
+<footer>
+    © 2026 Projektname – Alle Rechte vorbehalten.
+</footer>
+
+</body>
+</html>

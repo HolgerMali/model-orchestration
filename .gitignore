@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+ENV/
+
+# Project Specific
+.env
+settings_overlay.json
+data/
+*.bak
+*.log
+
+# State
+.python_engine_state/
+
+# OS
+.DS_Store
+Thumbs.db
