@@ -1,0 +1,85 @@
+{
+    "tasks": [
+        {
+            "id": 1,
+            "task": "Konzept und Planung der Website",
+            "depends_on": [],
+            "parallelizable": true
+        },
+        {
+            "id": 2,
+            "task": "Auswahl und Registrierung einer Domain",
+            "depends_on": [
+                1
+            ],
+            "parallelizable": false
+        },
+        {
+            "id": 3,
+            "task": "Erstellung des Designs und der Layoutstruktur",
+            "depends_on": [
+                1
+            ],
+            "parallelizable": true
+        },
+        {
+            "id": 4,
+            "task": "Implementierung der Website-Struktur (HTML/CSS/JavaScript)",
+            "depends_on": [
+                3
+            ],
+            "parallelizable": false
+        },
+        {
+            "id": 5,
+            "task": "Integration der Rezepte und Inhalte",
+            "depends_on": [
+                4
+            ],
+            "parallelizable": true
+        },
+        {
+            "id": 6,
+            "task": "Optimierung der Website f\u00fcr Suchmaschinen (SEO)",
+            "depends_on": [
+                5
+            ],
+            "parallelizable": true
+        },
+        {
+            "id": 7,
+            "task": "Anbindung an ein Content-Management-System (CMS)",
+            "depends_on": [
+                5
+            ],
+            "parallelizable": false
+        },
+        {
+            "id": 8,
+            "task": "Implementierung von Kontaktformularen und Newsletterfunktionalit\u00e4t",
+            "depends_on": [
+                7
+            ],
+            "parallelizable": true
+        },
+        {
+            "id": 9,
+            "task": "Testphase und Fehlerbehebung",
+            "depends_on": [
+                4,
+                5,
+                6,
+                8
+            ],
+            "parallelizable": true
+        },
+        {
+            "id": 10,
+            "task": "Ver\u00f6ffentlichung und Promotion der Website",
+            "depends_on": [
+                9
+            ],
+            "parallelizable": false
+        }
+    ]
+}

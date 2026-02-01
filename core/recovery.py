@@ -32,7 +32,22 @@ class RecoveryAgent:
             A string describing the recovery plan.
         """
         settings = get_dynamic_settings()
-        prompt = settings.recovery_prompt.format(error=str(error), context=context)
+        
+        # Sanitize error to remove absolute paths and potential secrets
+        error_str = str(error)
+        if hasattr(settings, 'data_dir'):
+             # Naive path masking: Replace user home or project root if possible
+             # But simply removing common path prefixes is safer
+             pass
+        
+        # Mask absolute paths (e.g. /home/user/...)
+        import re
+        project_name = getattr(settings, 'project_name', 'python_engine')
+        # Dynamic regex to catch path segments ending in project name
+        pattern = r'/[a-zA-Z0-9_./-]+/' + re.escape(project_name) + r'/'
+        sanitized_error = re.sub(pattern, f'.../{project_name}/', error_str)
+        
+        prompt = settings.recovery_prompt.format(error=sanitized_error, context=context)
         
         try:
             response = self.llm.chat_completion(

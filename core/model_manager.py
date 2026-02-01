@@ -7,7 +7,7 @@ PHASE: Phase 5.1 (Model Management)
 import sqlite3
 import json
 import logging
-import urllib.request
+import httpx
 import hashlib
 import math
 import time
@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import List, Dict, Any, Optional
 
 from python_engine.core.config import settings
+from python_engine.core.utils import extract_json
 
 logger = logging.getLogger(__name__)
 
@@ -104,9 +105,10 @@ class ModelManager:
         logger.info(f"Syncing models from {url}...")
         
         try:
-            req = urllib.request.Request(url)
-            with urllib.request.urlopen(req) as response:
-                data = json.loads(response.read().decode('utf-8'))
+            with httpx.Client(timeout=30.0) as client:
+                response = client.get(url)
+                response.raise_for_status()
+                data = response.json()
                 models = data.get('data', [])
                 
                 self._update_models(models)
@@ -406,19 +408,11 @@ class ModelEvaluator:
         if not response or not response.content:
             raise ValueError("Empty response from Judge-LLM")
             
-        # Robust JSON array parsing
-        content = response.content.strip()
-        if "```json" in content:
-            content = content.split("```json")[1].split("```")[0].strip()
-        elif "```" in content:
-            content = content.split("```")[1].split("```")[0].strip()
-        
-        start = content.find("[")
-        end = content.rfind("]") + 1
-        if start != -1 and end != 0:
-            content = content[start:end]
+        results = extract_json(response.content)
+        if not results or not isinstance(results, list):
+            logger.error(f"Failed to parse evaluation results as JSON list: {response.content}")
+            raise ValueError("Invalid JSON response from Judge-LLM")
             
-        results = json.loads(content)
         self._persist_evaluation(results)
 
     def _build_prompt(self, batch: List[Dict[str, Any]]) -> str:

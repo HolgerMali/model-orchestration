@@ -19,6 +19,7 @@ logger = logging.getLogger(__name__)
 
 class OptimizeCommand:
     """Command to optimize model selection based on telemetry and AI analysis."""
+    help = "Analyze telemetry and AI ratings to suggest and apply optimized model configurations."
     
     @staticmethod
     def register_arguments(parser: argparse.ArgumentParser) -> None:
@@ -119,14 +120,13 @@ BEISPIEL-ANTWORT:
                 model=settings.telemetry_analysis_model
             )
             
-            content = response.content.strip()
-            if "```json" in content:
-                content = content.split("```json")[1].split("```")[0].strip()
-            elif "```" in content:
-                content = content.split("```")[1].split("```")[0].strip()
+            from python_engine.core.utils import extract_json
+            proposal = extract_json(response.content)
             
-            # Basic validation
-            proposal = json.loads(content)
+            if not proposal or not isinstance(proposal, dict):
+                print(f"Error: Could not extract valid JSON proposal from response: {response.content}")
+                return
+
             print("\nSuggested Optimization Overlay:")
             print(json.dumps(proposal, indent=2))
             

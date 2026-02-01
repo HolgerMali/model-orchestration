@@ -8,8 +8,7 @@ import os
 import json
 import logging
 from typing import List, Dict, Any, Optional
-import urllib.request
-import urllib.error
+import httpx
 
 from python_engine.core.types import LLMResponse
 from python_engine.core.config_manager import get_dynamic_settings
@@ -28,6 +27,9 @@ class LLMClient:
         self.api_key = api_key or settings.openrouter_api_key
         if not self.api_key:
             logger.warning("OPENROUTER_API_KEY is not set.")
+        
+        # Use a persistent client for connection pooling
+        self.client = httpx.Client(timeout=60.0)
 
     def chat_completion(
         self, 
@@ -43,12 +45,13 @@ class LLMClient:
         
         try:
             return self._execute_request(messages, primary_model)
-        except (urllib.error.HTTPError, Exception) as e:
+        except (httpx.HTTPStatusError, httpx.RequestError, Exception) as e:
             # Detect retryable errors: 429 (Rate Limit), 500+ (Server Error)
             is_retryable = False
-            if isinstance(e, urllib.error.HTTPError) and (e.code == 429 or e.code >= 500):
-                is_retryable = True
-            elif "timeout" in str(e).lower():
+            if isinstance(e, httpx.HTTPStatusError):
+                if e.response.status_code == 429 or e.response.status_code >= 500:
+                    is_retryable = True
+            elif isinstance(e, httpx.TimeoutException):
                 is_retryable = True
 
             if interactive and is_retryable and settings.router_fallback_model:
@@ -60,29 +63,17 @@ class LLMClient:
 
     def _execute_request(self, messages: List[Dict[str, str]], model: str) -> LLMResponse:
         """
-        Executes a raw chat completion request against the OpenRouter API.
-        
-        Args:
-            messages: A list of chat messages.
-            model: The identifier of the model to use.
-            
-        Returns:
-            The parsed LLMResponse object.
+        Executes a raw chat completion request against the OpenRouter API with retries.
         """
         settings = get_dynamic_settings()
         
-        # Enforce free model restriction if configured
+        # Enforce free model restriction
         if settings.model_free:
-            is_free = False
-            if model.endswith(":free"):
-                is_free = True
-            else:
+            is_free = model.endswith(":free")
+            if not is_free:
                 from python_engine.core.model_manager import ModelManager
-                manager = ModelManager()
-                m_info = manager.get_model(model)
-                if m_info and m_info.get('is_free'):
-                    is_free = True
-            
+                m_info = ModelManager().get_model(model)
+                is_free = m_info and m_info.get('is_free')
             if not is_free:
                 raise ValueError(f"Model '{model}' is not a free model, but MODEL_FREE is enabled.")
 
@@ -96,32 +87,51 @@ class LLMClient:
             "X-Title": "VALIS Python Engine"
         }
         
-        data = {
-            "model": model,
-            "messages": messages
-        }
+        payload = {"model": model, "messages": messages}
         
-        req = urllib.request.Request(
-            settings.openrouter_base_url,
-            data=json.dumps(data).encode('utf-8'),
-            headers=headers,
-            method="POST"
-        )
+        max_retries = settings.sync_retry_limit # e.g. 3
+        backoff = settings.sync_backoff_factor # e.g. 2.0
         
-        try:
-            with urllib.request.urlopen(req, timeout=30) as response:
-                result = json.loads(response.read().decode('utf-8'))
+        for attempt in range(max_retries + 1):
+            try:
+                response = self.client.post(
+                    settings.openrouter_base_url,
+                    json=payload,
+                    headers=headers
+                )
+                response.raise_for_status()
+                result = response.json()
+                
+                if 'choices' not in result:
+                    logger.error(f"OpenRouter Response missing 'choices': {json.dumps(result)}")
+                    # If it's a known transient error, we allow retry
+                    if attempt < max_retries:
+                        raise httpx.RequestError("Incomplete response, retrying...")
+                    raise ValueError("Incomplete API response (missing 'choices')")
+
                 choice = result['choices'][0]
                 content = choice['message']['content']
-                usage = result.get('usage', {})
-                
                 return LLMResponse(
-                    content=content, usage=usage,
+                    content=content, usage=result.get('usage', {}),
                     metadata={"model": model, "id": result.get("id")}
                 )
-        except urllib.error.HTTPError as e:
-            logger.error(f"LLM Request failed for {model}: {e.code} - {e.reason}")
-            raise
-        except Exception as e:
-            logger.error(f"LLM Client Unexpected Error for {model}: {e}")
-            raise
+
+            except (httpx.HTTPStatusError, httpx.RequestError, ValueError) as e:
+                # Decide if we should retry
+                is_transient = True
+                if isinstance(e, httpx.HTTPStatusError):
+                    # Only retry 429, 404 (Provider issues), 5xx
+                    if e.response.status_code not in [404, 429, 500, 502, 503, 504]:
+                        is_transient = False
+                
+                if attempt < max_retries and is_transient:
+                    wait_time = backoff ** (attempt + 1)
+                    logger.warning(f"LLM Request failed (Attempt {attempt+1}/{max_retries+1}): {e}. Retrying in {wait_time}s...")
+                    import time
+                    time.sleep(wait_time)
+                    continue
+                else:
+                    logger.error(f"LLM Client permanently failed for {model}: {e}")
+                    raise
+        
+        raise ValueError("Max retries exceeded")

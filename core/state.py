@@ -12,6 +12,7 @@ from typing import Optional
 
 from python_engine.core.types import SessionState, StepData, AgentMode
 from python_engine.core.utils import ensure_directory, get_timestamp
+from python_engine.core.config import get_settings
 
 logger = logging.getLogger(__name__)
 
@@ -19,11 +20,12 @@ class StateManager:
     """
     Handles the serialization and deserialization of session state objects to local storage.
     """
-    def __init__(self, storage_dir: str = ".python_engine_state") -> None:
+    def __init__(self, storage_dir: Optional[str] = None) -> None:
         """
         Initializes the StateManager with a target storage directory.
         """
-        self.storage_dir = os.path.abspath(storage_dir)
+        settings = get_settings()
+        self.storage_dir = os.path.abspath(storage_dir or str(settings.session_state_dir))
         ensure_directory(self.storage_dir)
 
     def _get_file_path(self, session_id: str) -> str:
@@ -31,22 +33,29 @@ class StateManager:
         return os.path.join(self.storage_dir, f"{session_id}.json")
 
     def save_session(self, state: SessionState) -> None:
-        """Save the session state to disk."""
-        path = self._get_file_path(state.session_id)
+        """Save the session state to disk asynchronously (non-blocking)."""
+        import threading
+        
         state.updated_at = get_timestamp()
         
-        # Convert dataclass to dict
+        # Create a deep copy of data to avoid race conditions if state changes while writing
         data = asdict(state)
-        # Handle Enum serialization
         data['mode'] = state.mode.value
+        path = self._get_file_path(state.session_id)
         
-        try:
-            with open(path, 'w', encoding='utf-8') as f:
-                json.dump(data, f, indent=2)
-            logger.debug(f"Saved session {state.session_id} to {path}")
-        except IOError as e:
-            logger.error(f"Failed to save session {state.session_id}: {e}")
-            raise
+        def _write():
+            try:
+                # Atomically write: write to temp, then rename
+                tmp_path = path + ".tmp"
+                with open(tmp_path, 'w', encoding='utf-8') as f:
+                    json.dump(data, f, indent=2)
+                os.replace(tmp_path, path)
+                logger.debug(f"Saved session {state.session_id} to {path}")
+            except IOError as e:
+                logger.error(f"Failed to save session {state.session_id}: {e}")
+
+        # Offload I/O to a thread
+        threading.Thread(target=_write, daemon=False).start()
 
     def load_session(self, session_id: str) -> Optional[SessionState]:
         """Load session state from disk."""

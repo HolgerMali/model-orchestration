@@ -11,7 +11,7 @@ from python_engine.cli.registry import get_commands, register_command
 
 # Import commands to ensure they are registered
 # In a real dynamic system, this might scan directories.
-from python_engine.cli.commands import run, models, optimize, setup
+from python_engine.cli.commands import run, models, optimize, setup, jobs
 
 def setup_logging(verbose: bool = False) -> None:
     """Configures the logging for the application."""
@@ -39,7 +39,7 @@ def run_cli() -> None:
     
     commands = get_commands()
     for name, module in commands.items():
-        cmd_parser = subparsers.add_parser(name, help=f"Run {name} command")
+        cmd_parser = subparsers.add_parser(name, help=module.help)
         module.register_arguments(cmd_parser)
         
     # If no arguments, print help

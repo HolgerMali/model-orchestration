@@ -10,6 +10,8 @@ venv/
 ENV/
 
 # Project Specific
+.GEMINI/
+workspace/
 .env
 settings_overlay.json
 data/

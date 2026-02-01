@@ -32,42 +32,48 @@ class DynamicSettingsManager:
     _instance = None
     _cached_settings: Optional[Settings] = None
     _last_mtime: float = 0
-    _overlay_path: Path = Path.home() / ".python_engine" / "settings_overlay.json"
 
     def __new__(cls):
         if cls._instance is None:
             cls._instance = super(DynamicSettingsManager, cls).__new__(cls)
         return cls._instance
 
+    @property
+    def overlay_path(self) -> Path:
+        """Returns the overlay path from base settings."""
+        return base_settings.overlay_path
+
     def __init__(self) -> None:
         """
-        Initializes the DynamicSettingsManager and ensures the overlay directory exists.
+        Initializes the DynamicSettingsManager.
         """
-        self._overlay_path.parent.mkdir(parents=True, exist_ok=True)
+        pass
 
     def get_settings(self) -> Settings:
         """
         Returns the current settings, reloading from overlay if it has changed.
         """
         current_base = base_settings # The singleton from config.py
+        path = self.overlay_path
         
-        if not self._overlay_path.exists():
+        if not path.exists():
             return current_base
             
         try:
-            mtime = os.path.getmtime(self._overlay_path)
+            mtime = os.path.getmtime(path)
             if mtime > self._last_mtime:
-                logger.info(f"Reloading settings from overlay: {self._overlay_path}")
-                with open(self._overlay_path, "r") as f:
+                logger.info(f"Reloading settings from overlay: {path}")
+                with open(path, "r") as f:
                     overlay_data = json.load(f)
                 
-                # We need to apply overlay_data to a copy of the base settings
-                # Conversion to dict and back to Settings (if using dataclass fields)
-                # Or just directly updating the object attributes.
-                # Since Settings is a dataclass, we can use vars()
-                
-                # Create a fresh copy/instance if possible, or just update the cache
-                # To be safe and clean, we'll merge into a dict representation
+                # Validation: Prevent dangerous overrides in overlay
+                # These settings should only be changed in .env or config.py
+                protected = ['repl_security_profile', 'shell_allowed_commands', 'web_blocked_domains']
+                for key in protected:
+                    if key in overlay_data:
+                        logger.warning(f"Overlay tried to override protected setting '{key}'. Ignored.")
+                        del overlay_data[key]
+
                 import dataclasses
                 base_dict = dataclasses.asdict(current_base)
                 merged_dict = deep_merge(base_dict, overlay_data)
@@ -95,23 +101,24 @@ class DynamicSettingsManager:
         Manually update the overlay file with new values.
         Creates a backup of the existing overlay if it exists.
         """
+        path = self.overlay_path
         existing_overlay = {}
-        if self._overlay_path.exists():
+        if path.exists():
             try:
                 # Create backup
-                bak_path = self._overlay_path.with_suffix(".json.bak")
+                bak_path = path.with_suffix(".json.bak")
                 import shutil
-                shutil.copy2(self._overlay_path, bak_path)
+                shutil.copy2(path, bak_path)
                 logger.info(f"Created backup of settings overlay: {bak_path}")
 
-                with open(self._overlay_path, "r") as f:
+                with open(path, "r") as f:
                     existing_overlay = json.load(f)
             except Exception as e:
                 logger.warning(f"Failed to create backup or load existing overlay: {e}")
         
         updated_overlay = deep_merge(existing_overlay, new_settings)
         
-        with open(self._overlay_path, "w") as f:
+        with open(path, "w") as f:
             json.dump(updated_overlay, f, indent=4)
         
         # Trigger reload on next get_settings
@@ -122,14 +129,15 @@ class DynamicSettingsManager:
         Restores the previous stable settings from the .bak file.
         Returns True if successful.
         """
-        bak_path = self._overlay_path.with_suffix(".json.bak")
+        path = self.overlay_path
+        bak_path = path.with_suffix(".json.bak")
         if not bak_path.exists():
             logger.warning("No backup file found for rollback.")
             return False
             
         try:
             import shutil
-            shutil.copy2(bak_path, self._overlay_path)
+            shutil.copy2(bak_path, path)
             logger.info("Successfully rolled back to previous settings.")
             self._last_mtime = 0 # Trigger reload
             return True

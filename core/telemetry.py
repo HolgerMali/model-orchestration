@@ -101,12 +101,18 @@ class TelemetryTracker:
             
             # Hash prompt for privacy
             prompt_hash = hashlib.sha256(prompt.encode()).hexdigest()
-            prompt_preview = prompt[:100]
+            
+            # Privacy Masking for Preview
+            import re
+            # Mask common keys (sk-...) and emails
+            safe_preview = prompt[:100]
+            safe_preview = re.sub(r'sk-[a-zA-Z0-9]{20,}', '[API-KEY]', safe_preview)
+            safe_preview = re.sub(r'[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+', '[EMAIL]', safe_preview)
             
             record = RouterDecision(
                 timestamp=datetime.now().isoformat(),
                 prompt_hash=prompt_hash,
-                prompt_preview=prompt_preview,
+                prompt_preview=safe_preview,
                 decision=decision.value,
                 decision_path=decision_path,
                 duration_ms=duration_ms,
@@ -140,9 +146,10 @@ class TelemetryTracker:
             
             conn.commit()
             conn.close()
+            logger.debug(f"Telemetry recorded: {decision.value} ({duration_ms:.2f}ms)")
             
         except Exception as e:
-            logger.warning(f"Failed to record telemetry: {e}")
+            logger.error(f"Failed to record telemetry to {self.db_path}: {e}", exc_info=True)
     
     def generate_report(self, days: int = 7, ai_analysis: bool = False) -> str:
         """Generate a human-readable telemetry report."""

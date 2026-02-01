@@ -9,6 +9,8 @@ from typing import Callable, Dict, Protocol
 
 class CommandProtocol(Protocol):
     """Protocol that all CLI commands must adhere to."""
+    help: str = ""
+
     @staticmethod
     def register_arguments(parser: argparse.ArgumentParser) -> None:
         """Register arguments for the command."""

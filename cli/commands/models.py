@@ -13,6 +13,7 @@ logger = logging.getLogger(__name__)
 
 class ModelsCommand:
     """Command to manage LLM models."""
+    help = "Synchronize, list, and inspect available LLM models and their AI-grounded ratings."
     
     @staticmethod
     def register_arguments(parser: argparse.ArgumentParser) -> None:

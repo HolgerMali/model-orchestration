@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 
 class SetupCommand:
     """Interactive setup wizard to configure model roles."""
+    help = "Run the interactive wizard to configure model roles and security profiles."
     
     @staticmethod
     def register_arguments(parser: argparse.ArgumentParser) -> None:
@@ -69,6 +70,22 @@ class SetupCommand:
             if selection:
                 new_overlay[key] = selection
         
+        # 3b. Configure Tool Security Profiles
+        print("\n--- Security Configuration ---")
+        repl_profile = questionary.select(
+            "Select security profile for Python Repl (Code Execution):",
+            choices=[
+                questionary.Choice("Strict (Math/Time only)", value="strict"),
+                questionary.Choice("Standard (Default + JSON/Regex)", value="standard"),
+                questionary.Choice("Data Science (+ Pandas/Numpy)", value="data_science"),
+                questionary.Choice("Unsafe (Allow All Imports - DANGEROUS)", value="unsafe"),
+            ],
+            default=settings.repl_security_profile
+        ).ask()
+        
+        if repl_profile:
+            new_overlay["repl_security_profile"] = repl_profile
+            
         # 4. Final Validation & Provider Redundancy Check
         SetupCommand._validate_redundancy(new_overlay, settings)
         
